@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ask Many Sites</title>
+<style>
+:root{color-scheme:light;--bg:#eef3f8;--card:#fff;--ink:#14263d;--line:#b9c8da;--go:#1f5fd1;--on:#fff}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0f1926;--card:#1a2739;--ink:#e8eef6;--line:#3a4d68;--go:#7fb0ff;--on:#0f1926}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Trebuchet MS",Verdana,sans-serif}
+main{max-width:36rem;margin:auto;padding:2rem 1rem}
+h1{font-size:2rem;margin:0 0 .5rem}
+input,button{font:inherit;padding:.75rem;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+input[type=text]{width:100%}
+button{background:var(--go);color:var(--on);border:0;font-weight:bold;cursor:pointer}
+fieldset{border:0;padding:0;margin:1rem 0}
+label{display:inline-block;margin:0 1rem .5rem 0}
+.row{display:flex;gap:.5rem;margin-bottom:1rem}
+a{display:block;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:.75rem;margin-top:.5rem;color:var(--go);overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<h1>Ask Many Sites</h1>
+<p>Type one question, pick your sites, and get a search link for each.</p>
+<input type="text" id="q" aria-label="Your question" placeholder="What do you want to find?">
+<fieldset id="sites"><legend>Search in</legend></fieldset>
+<div class="row"><input type="text" id="new" aria-label="Add a website" placeholder="Add a site, like wikipedia.org"><button id="add">Add</button></div>
+<button id="go">Get search links</button>
+<div id="out" aria-live="polite"></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let list=["google.com","youtube.com","github.com","reddit.com"];
+try{const s=JSON.parse(localStorage.getItem("sites"));if(Array.isArray(s))list=s}catch(e){}
+function box(site){
+  const l=document.createElement("label"),c=document.createElement("input");
+  c.type="checkbox";c.checked=true;c.value=site;
+  l.append(c," "+site);$("sites").append(l);
+}
+list.forEach(box);
+$("add").onclick=()=>{
+  const s=$("new").value.trim().toLowerCase().replace(/^https?:\/\//,"").replace(/^www\./,"").split("/")[0];
+  if(!s.includes(".")||list.includes(s))return;
+  list.push(s);box(s);$("new").value="";
+  try{localStorage.setItem("sites",JSON.stringify(list))}catch(e){}
+};
+function link(site,q){
+  const e=encodeURIComponent(q);
+  if(site==="google.com")return "https://www.google.com/search?q="+e;
+  if(site==="youtube.com")return "https://www.youtube.com/results?search_query="+e;
+  if(site==="github.com")return "https://github.com/search?q="+e;
+  if(site==="reddit.com")return "https://www.reddit.com/search/?q="+e;
+  return "https://www.google.com/search?q="+encodeURIComponent("site:"+site+" "+q);
+}
+$("go").onclick=()=>{
+  const q=$("q").value.trim(),picked=[...$("sites").querySelectorAll("input:checked")];
+  $("out").textContent="";
+  if(!q||!picked.length){$("out").textContent="Type a question and pick at least one site.";return}
+  picked.forEach(c=>{
+    const a=document.createElement("a");
+    a.href=link(c.value,q);a.target="_blank";a.rel="noopener";
+    a.textContent="Search "+c.value;$("out").append(a);
+  });
+};
+$("q").onkeydown=e=>{if(e.key==="Enter")$("go").click()};
+</script>
+</body>
+</html>
